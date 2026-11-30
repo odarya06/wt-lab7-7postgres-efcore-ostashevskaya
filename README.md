@@ -39,6 +39,8 @@ wt-lab7-7postgres-efcore-ostashevskaya/
 ├── docs/
 │   ├── api-test-local.sh
 │   ├── api-test-local.txt
+│   ├── otchet/
+│   │   └── wt-lab7-ostashevskaya.pdf
 │   ├── screenshots/
 │   └── tools/
 ├── Properties/
@@ -128,12 +130,12 @@ docker run -p 10000:10000 -e DATABASE_URL=... wt-lab7-7postgres-efcore
 ## Публикация
 
 - GitHub: <https://github.com/odarya06/wt-lab7-7postgres-efcore-ostashevskaya>
-- Render: см. раздел «Публикация на Render»
+- Render: публичный адрес добавляется после деплоя Web Service.
 
 Web Service на Render настроен на runtime **Docker** и использует `Dockerfile`.
-Переменная окружения `DATABASE_URL` передаётся автоматически при подключении
--managed PostgreSQL к сервису. При каждом деплое приложение выполняет
-`db.Database.Migrate()` и применяет миграции к новой базе.
+Переменная окружения `DATABASE_URL` передаётся при подключении managed PostgreSQL
+к сервису. При каждом деплое приложение выполняет `db.Database.Migrate()`
+и применяет миграции к новой базе.
 
 ## Тестирование
 
@@ -153,3 +155,14 @@ BASE=https://<service>.onrender.com ./docs/api-test-local.sh   # Render
 ```bash
 python3 docs/tools/vscode-shot.py <имя.png> "<команда>" [задержка_сек]
 ```
+
+## Отчёт
+
+Отчёт по лабораторной работе: [`docs/otchet/wt-lab7-ostashevskaya.pdf`](docs/otchet/wt-lab7-ostashevskaya.pdf).
+Исходный файл DOCX и скрипт сборки отчёта находятся в каталоге `docs/otchet`
+и `docs/tools/make-report.py`.
+
+## Ссылки
+
+- GitHub-репозиторий: <https://github.com/odarya06/wt-lab7-7postgres-efcore-ostashevskaya>
+- Render: публичный URL Web Service указывается после деплоя.
