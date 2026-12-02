@@ -39,6 +39,7 @@ wt-lab7-7postgres-efcore-ostashevskaya/
 ├── docs/
 │   ├── api-test-local.sh
 │   ├── api-test-local.txt
+│   ├── api-test-render.txt
 │   ├── otchet/
 │   │   └── wt-lab7-ostashevskaya.pdf
 │   ├── screenshots/
@@ -130,12 +131,13 @@ docker run -p 10000:10000 -e DATABASE_URL=... wt-lab7-7postgres-efcore
 ## Публикация
 
 - GitHub: <https://github.com/odarya06/wt-lab7-7postgres-efcore-ostashevskaya>
-- Render: публичный адрес добавляется после деплоя Web Service.
+- Render: <https://wt-lab7-7postgres-efcore-ostashevskaya.onrender.com>
 
 Web Service на Render настроен на runtime **Docker** и использует `Dockerfile`.
 Переменная окружения `DATABASE_URL` передаётся при подключении managed PostgreSQL
-к сервису. При каждом деплое приложение выполняет `db.Database.Migrate()`
-и применяет миграции к новой базе.
+к сервису (значение в репозиторий и отчёт не попадает). При каждом деплое
+приложение выполняет `db.Database.Migrate()` и применяет миграции к новой базе.
+Первый деплой завершился успешно, сервис находится в состоянии **Live**.
 
 ## Тестирование
 
@@ -143,10 +145,14 @@ Web Service на Render настроен на runtime **Docker** и исполь
 
 ```bash
 ./docs/api-test-local.sh                          # локальный сервер
-BASE=https://<service>.onrender.com ./docs/api-test-local.sh   # Render
+BASE=https://wt-lab7-7postgres-efcore-ostashevskaya.onrender.com \
+  ./docs/api-test-local.sh                        # опубликованный сервис
 ```
 
-Результат локального прогона сохранён в `docs/api-test-local.txt`.
+Результат локального прогона сохранён в `docs/api-test-local.txt`,
+прогона против Render — в `docs/api-test-render.txt`. Оба прогона завершились
+успешно: создание — `201`, чтение и изменение — `200`, удаление — `204`,
+некорректные данные — `400`, отсутствующий товар — `404`.
 
 ## Скриншоты
 
@@ -165,4 +171,4 @@ python3 docs/tools/vscode-shot.py <имя.png> "<команда>" [задерж�
 ## Ссылки
 
 - GitHub-репозиторий: <https://github.com/odarya06/wt-lab7-7postgres-efcore-ostashevskaya>
-- Render: публичный URL Web Service указывается после деплоя.
+- Render: <https://wt-lab7-7postgres-efcore-ostashevskaya.onrender.com>

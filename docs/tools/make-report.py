@@ -24,7 +24,9 @@ SCREENSHOTS = BASE_DIR / "docs" / "screenshots"
 REPORT_DIR = BASE_DIR / "docs" / "otchet"
 REPORT_DIR.mkdir(parents=True, exist_ok=True)
 
-RENDER_URL = os.environ.get("RENDER_URL", "").strip()
+RENDER_URL = os.environ.get(
+    "RENDER_URL", "https://wt-lab7-7postgres-efcore-ostashevskaya.onrender.com"
+).strip()
 GITHUB_URL = "https://github.com/odarya06/wt-lab7-7postgres-efcore-ostashevskaya"
 IMAGE_WIDTH = Cm(15.6)
 BODY_WIDTH = Cm(16.5)
@@ -180,6 +182,15 @@ def add_figure(filename, caption_text):
     path = SCREENSHOTS / filename
     if not path.exists():
         return False
+    from PIL import Image
+
+    with Image.open(path) as image:
+        pixel_width, pixel_height = image.size
+    width = IMAGE_WIDTH
+    height = width * pixel_height / pixel_width
+    max_height = Cm(18)
+    if height > max_height:
+        width = width * max_height / height
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.first_line_indent = Cm(0)
@@ -187,7 +198,7 @@ def add_figure(filename, caption_text):
     p.paragraph_format.space_after = Pt(0)
     p.paragraph_format.keep_with_next = True
     run = p.add_run()
-    run.add_picture(str(path), width=IMAGE_WIDTH)
+    run.add_picture(str(path), width=width)
     cap = doc.add_paragraph(caption_text, style="CaptionText")
     cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
     return True
@@ -705,28 +716,37 @@ docker run -p 10000:10000 -e DATABASE_URL="postgres://..." \\
 # ---------------------------------------------------------------------------
 # 10. Render
 # ---------------------------------------------------------------------------
-h("10. Подготовка к публикации на Render")
-para("На Render создан PostgreSQL и Web Service с runtime Docker. Web Service подключён "
-     "к GitHub-репозиторию проекта; при каждом деплое Render собирает образ по Dockerfile "
-     "и запускает контейнер. Строка подключения к базе передаётся в переменной окружения "
-     "DATABASE_URL в формате Internal Database URL. Пароль и полное значение строки "
-     "подключения в репозиторий, README, отчёт и скриншоты не помещаются.")
-para("После запуска контейнера приложение выполняет db.Database.Migrate(): подключается "
-     "к PostgreSQL, проверяет __EFMigrationsHistory, применяет отсутствующие миграции "
-     "и только затем начинает обслуживать HTTP-запросы. Поэтому таблицы Products и "
-     "__EFMigrationsHistory создаются автоматически, без ручного выполнения SQL.")
-if RENDER_URL:
-    para(lead="Публичный URL приложения: ", text=RENDER_URL)
-    add_figure("18-render-service.png",
-               "Рисунок 17 – Web Service на Render: runtime Docker и переменная DATABASE_URL")
-    add_figure("19-render-deploy.png",
-               "Рисунок 18 – Журнал успешного деплоя и применения миграций")
-    add_figure("20-render-api.png",
-               "Рисунок 19 – Работа опубликованного API")
-else:
-    para(lead="Публичный URL: ",
-         text="указывается после выполнения деплоя на Render. Все необходимые настройки "
-              "(Dockerfile, DATABASE_URL, PORT, автоматический Migrate) подготовлены в проекте.")
+h("10. Публикация на Render")
+para("На Render создан управляемый PostgreSQL 16 и Web Service с runtime Docker. "
+     "База данных расположена в регионе Oregon (US West) и находится в состоянии Available "
+     "(рисунок 17). Web Service подключён к GitHub-репозиторию проекта; при каждом деплое "
+     "Render собирает образ по Dockerfile и запускает контейнер. Строка подключения к базе "
+     "передаётся в переменной окружения DATABASE_URL в формате Internal Database URL. "
+     "Пароль и полное значение строки подключения в репозиторий, README, отчёт и скриншоты "
+     "не помещаются: на рисунке 18 значение переменной скрыто.")
+add_figure("18-render-db.png",
+           "Рисунок 17 – Управляемый PostgreSQL 16 на Render, статус Available")
+add_figure("19-render-service.png",
+           "Рисунок 18 – Web Service на Render: runtime Docker, Free, статус Live "
+           "и переменная DATABASE_URL со скрытым значением")
+para("Первый деплой завершился успешно за 47,4 секунды, сервис перешёл в состояние Live "
+     "(рисунок 19). После запуска контейнера приложение выполнило db.Database.Migrate(): "
+     "подключилось к PostgreSQL, проверило __EFMigrationsHistory, применило отсутствующие "
+     "миграции и только затем начало обслуживать HTTP-запросы. Поэтому таблицы Products и "
+     "__EFMigrationsHistory были созданы автоматически, без ручного выполнения SQL.")
+add_figure("20-render-deploy.png",
+           "Рисунок 19 – Успешный деплой: статус Deploy succeeded | Live")
+para("В журнале приложения видны SQL-запросы, которые EF Core формирует и выполняет "
+     "в PostgreSQL на Render (рисунок 20). Это подтверждает, что опубликованное приложение "
+     "действительно работает с базой данных, а не с хранилищем в памяти.")
+add_figure("21-render-logs.png",
+           "Рисунок 20 – SQL-запросы EF Core в журнале Web Service на Render")
+para(lead="Публичный URL приложения: ", text=RENDER_URL)
+para("Опубликованный API возвращает данные из PostgreSQL. На рисунке 21 приведён ответ "
+     "GET /api/products/stats: EF Core выполнил GroupBy, Sum и Average непосредственно "
+     "в базе данных Render.")
+add_figure("22-render-api.png",
+           "Рисунок 21 – Ответ опубликованного API GET /api/products/stats")
 
 # ---------------------------------------------------------------------------
 # 11. Проверка после публикации
@@ -737,7 +757,13 @@ para("После публикации тот же скрипт тестиров�
      "GET /api/products/{id}, создание, изменение и удаление товара. Ожидаемые статусы: "
      "201 при создании, 200 при чтении и изменении, 204 при удалении, 400 при некорректных "
      "данных и 404 для отсутствующего товара.")
-add_code("""BASE=https://<service>.onrender.com ./docs/api-test-local.sh""")
+add_code("""BASE=https://wt-lab7-7postgres-efcore-ostashevskaya.onrender.com \\
+  ./docs/api-test-local.sh""")
+para("Скрипт выполнен против опубликованного сервиса; результаты сохранены в "
+     "docs/api-test-render.txt. Создание товара вернуло 201, чтение и изменение — 200, "
+     "удаление — 204, повторное чтение — 404, некорректные данные — 400, несуществующий "
+     "товар — 404. LINQ-эндпоинты search, filter, sorted, available и stats вернули "
+     "ожидаемые данные из PostgreSQL на Render.")
 para("Для проверки полного цикла обновления базы после изменения модели создаётся новая "
      "миграция, изменения фиксируются в Git и отправляются в GitHub. Render выполняет "
      "повторный деплой; при запуске приложение применяет новую миграцию, и в таблице Products "
@@ -762,6 +788,9 @@ para("В ходе лабораторной работы проект WT-6 пер
      "обновляют существующую базу без ручного вмешательства, а db.Database.Migrate() "
      "автоматически применяет миграции при запуске. Подготовлены Dockerfile, конфигурация "
      "DATABASE_URL и PORT для Render, скрипт проверки API и README с результатами. "
+     "Приложение опубликовано на Render и доступно по адресу "
+     f"{RENDER_URL}; после деплоя миграции применились автоматически, а CRUD-операции "
+     "и LINQ-запросы успешно выполнены против PostgreSQL на Render. "
      "В результате освоены Code First, миграции, CRUD и LINQ в EF Core, а также публикация "
      "приложения с PostgreSQL на Render.")
 
